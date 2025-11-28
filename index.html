@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Geri saalim — Aydınlı</title>
+<style>
+  :root{
+    --bg:#05060a;
+    --moon:#f2f5ff;
+    --moon-glow:rgba(242,245,255,0.06);
+    --tree:#071218;
+    --sil:#0b0f12;
+    --accent:#9fbef8;
+  }
+  html,body{
+    height:100%;
+    margin:0;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+    background: radial-gradient(ellipse at 20% 10%, rgba(255,255,255,0.02), transparent 10%),
+                linear-gradient(#020306,#05060a 40%);
+    color:#e6eef9;
+    overflow:hidden;
+  }
+
+  /* scene wrapper */
+  .scene{
+    position:relative;
+    width:100%;
+    height:100vh;
+  }
+
+  /* moon */
+  .moon{
+    position:absolute;
+    right:12%;
+    top:8%;
+    width:160px;
+    height:160px;
+    background: radial-gradient(circle at 35% 30%, #fff 0%, #f6f9ff 20%, #e7eefb 35%, #d1d8ea 50%, #b7c0d6 100%);
+    border-radius:50%;
+    box-shadow: 0 0 80px 30px var(--moon-glow), inset -12px -8px 24px rgba(0,0,0,0.25);
+    transform:translateZ(0);
+    z-index:6;
+  }
+  .moon::after{
+    content:"";
+    position:absolute;
+    left:22%;
+    top:60%;
+    width:60px;height:60px;
+    background:rgba(0,0,0,0.03);
+    border-radius:50%;
+  }
+
+  /* subtle star field */
+  .stars{
+    position:absolute;
+    inset:0;
+    background-image:
+      radial-gradient(#fff 0.8px, transparent 1px),
+      radial-gradient(#fff 0.6px, transparent 1px);
+    background-size: 180px 180px, 120px 120px;
+    background-position: 10% 10%, 50% 60%;
+    opacity:0.12;
+    pointer-events:none;
+    z-index:1;
+  }
+
+  /* ground / trees silhouette */
+  .ground{
+    position:absolute;
+    bottom:0;
+    left:0;
+    right:0;
+    height:34%;
+    background: linear-gradient(to top, #02060b 0%, transparent 60%);
+    z-index:5;
+    pointer-events:none;
+  }
+
+  .trees{
+    position:absolute;
+    bottom:0;
+    left:0;
+    right:0;
+    height:100%;
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:8px;
+    padding:0 2%;
+    z-index:6;
+  }
+
+  .tree{
+    width:9%;
+    min-width:60px;
+    height:60%;
+    background:
+      linear-gradient(180deg, rgba(0,0,0,0.0) 0 40%, var(--sil) 40% 100%),
+      linear-gradient(#06121a, #021018);
+    clip-path: polygon(50% 0, 62% 18%, 80% 18%, 68% 32%, 86% 38%, 70% 52%, 86% 58%, 62% 78%, 72% 78%, 50% 100%, 28% 78%, 38% 78%, 14% 58%, 30% 52%, 14% 38%, 32% 32%, 20% 18%, 38% 18%);
+    transform-origin:center bottom;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.6);
+    opacity:0.98;
+  }
+
+  /* subtle moonlight overlay on trees */
+  .trees .tree:nth-child(odd){
+    filter:brightness(0.95) saturate(0.85);
+  }
+
+  /* moving fog */
+  .fog{
+    position:absolute;
+    left:-20%;
+    bottom:28%;
+    width:140%;
+    height:30%;
+    background:linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02), rgba(255,255,255,0.03));
+    filter: blur(18px);
+    transform:translateX(0);
+    animation: drift 28s linear infinite;
+    z-index:4;
+    pointer-events:none;
+  }
+  @keyframes drift{
+    0%{transform:translateX(-10%);}
+    50%{transform:translateX(8%);}
+    100%{transform:translateX(-10%);}
+  }
+
+  /* crows container */
+  .crows{
+    position:absolute;
+    inset:0;
+    z-index:8;
+    pointer-events:none;
+  }
+  .crow{
+    position:absolute;
+    width:80px;
+    height:40px;
+    transform-origin:center;
+    opacity:0.95;
+    will-change:transform, opacity;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
+  }
+
+  /* footer */
+  footer{
+    position:absolute;
+    left:0;right:0;
+    bottom:8px;
+    text-align:center;
+    z-index:9;
+    font-weight:700;
+    letter-spacing:2px;
+    color: rgba(230,238,249,0.9);
+    text-shadow: 0 2px 12px rgba(0,0,0,0.6);
+    pointer-events:auto;
+  }
+
+  /* control button for sound */
+  .controls{
+    position: absolute;
+    left:16px;
+    top:16px;
+    z-index:10;
+  }
+  .btn{
+    background: rgba(255,255,255,0.06);
+    color:#dbe9ff;
+    border:1px solid rgba(255,255,255,0.06);
+    padding:10px 14px;
+    border-radius:10px;
+    cursor:pointer;
+    backdrop-filter: blur(6px);
+    font-size:14px;
+  }
+  .btn:active{transform:translateY(1px);}
+
+  /* small mobile hint */
+  .hint{
+    position:absolute;
+    left:50%;
+    bottom:70px;
+    transform:translateX(-50%);
+    z-index:10;
+    font-size:13px;
+    color:rgba(220,230,255,0.8);
+    background:rgba(0,0,0,0.25);
+    padding:8px 12px;
+    border-radius:999px;
+    display:none;
+  }
+
+  @media (max-width:700px){
+    .moon{ width:120px;height:120px; right:8%;}
+    .crow{ width:64px;height:32px;}
+    .btn{ padding:8px 10px; font-size:13px;}
+    .hint{ display:block; }
+  }
+</style>
+</head>
+<body>
+  <div class="scene" id="scene">
+    <div class="stars"></div>
+    <div class="moon" aria-hidden="true"></div>
+
+    <div class="crows" id="crows"></div>
+
+    <div class="fog" aria-hidden="true"></div>
+
+    <div class="ground" aria-hidden="true">
+      <div class="trees" id="trees">
+        <!-- trees generated by JS -->
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="enableBtn">Səsi & vibrasiyanı aktiv et</button>
+    </div>
+
+    <div class="hint">Səs/vibrasiya işləmirsə, ekrana bir dəfə toxun</div>
+
+    <footer id="foot">Aydınlı</footer>
+  </div>
+
+<script>
+/* ---------- Setup trees (silhouette) ---------- */
+(function makeTrees(){
+  const container = document.getElementById('trees');
+  const count = 9;
+  for(let i=0;i<count;i++){
+    const t = document.createElement('div');
+    t.className = 'tree';
+    // vary height
+    const h = 40 + Math.round(Math.random()*45);
+    t.style.height = h + '%';
+    // variance in scale/rotation
+    const r = (Math.random()*8) - 4;
+    t.style.transform = 'scale(' + (0.85 + Math.random()*0.4) + ') rotate(' + r + 'deg)';
+    // place by flex order - we'll append
+    container.appendChild(t);
+  }
+})();
+
+/* ---------- crow SVG silhouette ---------- */
+function createCrowSVG(){
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 100 50');
+  svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+  svg.innerHTML = `
+    <path d="M10 30 C18 18, 34 12, 48 16 C58 18, 70 10, 88 6 C74 14, 68 22, 60 28 C52 34, 38 36, 26 34 C18 33,12 31,10 30 Z" fill="#000"/>
+    <path d="M28 22 C32 20,36 14,40 12 C35 18,30 20,28 22 Z" fill="#000" opacity="0.9"/>
+  `;
+  return svg;
+}
+
+/* ---------- spawn crows with random flight ---------- */
+(function spawnCrows(){
+  const crowsWrap = document.getElementById('crows');
+  const max = 6;
+  const ww = window.innerWidth;
+  function flyOne(delay){
+    const crow = document.createElement('div');
+    crow.className = 'crow';
+    const svg = createCrowSVG();
+    crow.appendChild(svg);
+    // random size and initial vertical position
+    const scale = 0.6 + Math.random()*1.2;
+    const y = 8 + Math.random()*60; // % from top
+    crow.style.top = y + 'vh';
+    crow.style.width = (80*scale) + 'px';
+    crow.style.opacity = 0.6 + Math.random()*0.4;
+    crowsWrap.appendChild(crow);
+
+    // set path: start right beyond screen, go to left beyond screen
+    const duration = 8000 + Math.random()*9000; // ms
+    const startX = ww + 120;
+    const endX = -220;
+    const startTime = performance.now() + (delay || 0);
+
+    // random arc height
+    const arc = (Math.random()*120) - 40;
+
+    function frame(t){
+      const dt = t - startTime;
+      if(dt < 0){ requestAnimationFrame(frame); return; }
+      const p = Math.min(1, dt / duration);
+      // ease in-out
+      const ease = 0.5 - 0.5 * Math.cos(Math.PI * p);
+      const x = startX + (endX - startX)*ease;
+      const wob = Math.sin(p * Math.PI * (1 + Math.random()*2)) * 6;
+      const yoffset = Math.sin(p * Math.PI) * arc;
+      crow.style.transform = `translate3d(${x}px, ${yoffset + wob}px, 0) rotate(${(ease* -30) + wob*0.2}deg)`;
+      crow.style.opacity = 0.6 + 0.4*(1 - Math.abs(0.5 - p)*2);
+      if(p < 1) requestAnimationFrame(frame);
+      else {
+        crow.remove();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // initial flurry
+  for(let i=0;i<max;i++){
+    flyOne(i * 800 + Math.random()*1200);
+  }
+  // periodic spawns
+  setInterval(()=>{
+    const count = 1 + Math.floor(Math.random()*2);
+    for(let i=0;i<count;i++){
+      flyOne(Math.random()*800);
+    }
+  }, 2500);
+})();
+
+/* ---------- WebAudio: simple owl "hoot" synth ---------- */
+const audioCtx = (window.AudioContext || window.webkitAudioContext) ? new (window.AudioContext || window.webkitAudioContext)() : null;
+let owlInterval = null;
+let isPlaying = false;
+
+function owlHootOnce(startTime = 0){
+  if(!audioCtx) return;
+  const now = audioCtx.currentTime + startTime;
+  // create two descending sine tones to emulate hoot
+  const carrier1 = audioCtx.createOscillator();
+  const carrier2 = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  const filter = audioCtx.createBiquadFilter();
+
+  carrier1.type = 'sine';
+  carrier2.type = 'sine';
+  carrier1.frequency.setValueAtTime(370, now); // start freq
+  carrier2.frequency.setValueAtTime(220, now);
+
+  // descending glide
+  carrier1.frequency.exponentialRampToValueAtTime(180, now + 1.1);
+  carrier2.frequency.exponentialRampToValueAtTime(120, now + 1.1);
+
+  // filter to add darker timbre
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(1200, now);
+  filter.frequency.exponentialRampToValueAtTime(700, now + 1.1);
+
+  gain.gain.setValueAtTime(0.0, now);
+  gain.gain.linearRampToValueAtTime(0.22, now + 0.08);
+  gain.gain.exponentialRampToValueAtTime(0.02, now + 1.5);
+
+  // noise-ish short sub-attack (for body)
+  const noiseGain = audioCtx.createGain();
+  noiseGain.gain.setValueAtTime(0.0, now);
+  noiseGain.gain.linearRampToValueAtTime(0.05, now + 0.02);
+  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+
+  // create a tiny noise buffer
+  const bufferSize = 2 * audioCtx.sampleRate;
+  const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const output = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.5));
+  }
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = noiseBuffer;
+
+  // connect chain
+  carrier1.connect(gain);
+  carrier2.connect(gain);
+  gain.connect(filter);
+  filter.connect(audioCtx.destination);
+
+  noise.connect(noiseGain);
+  noiseGain.connect(filter);
+
+  carrier1.start(now);
+  carrier2.start(now);
+  noise.start(now);
+
+  carrier1.stop(now + 1.6);
+  carrier2.stop(now + 1.6);
+  noise.stop(now + 1.4);
+}
+
+function startOwlLoop(){
+  if(!audioCtx) return;
+  if(isPlaying) return;
+  isPlaying = true;
+  // start immediately then every ~6-12s random
+  owlHootOnce(0);
+  owlInterval = setInterval(()=> {
+    const delay = 0;
+    owlHootOnce(delay);
+  }, 7000 + Math.random()*6000);
+}
+
+function stopOwlLoop(){
+  if(owlInterval) clearInterval(owlInterval);
+  owlInterval = null;
+  isPlaying = false;
+}
+
+/* ---------- vibration helper ---------- */
+function vibratePattern(){
+  if(navigator.vibrate){
+    try{
+      // pattern: short buzz, pause, short buzz
+      navigator.vibrate([200,100,200]);
+      return true;
+    }catch(e){
+      return false;
+    }
+  }
+  return false;
+}
+
+/* ---------- enable button & autoplay attempts ---------- */
+const enableBtn = document.getElementById('enableBtn');
+
+function tryEnableAll(){
+  // resume audio context if suspended
+  if(audioCtx && audioCtx.state === 'suspended' && audioCtx.resume){
+    audioCtx.resume().catch(()=>{ /* ignore */ });
+  }
+  // start owl loop
+  startOwlLoop();
+  // vibrate once
+  vibratePattern();
+  // hide button once activated
+  enableBtn.textContent = 'Aktiv edildi ✅';
+  enableBtn.disabled = true;
+  setTimeout(()=>enableBtn.style.display='none',1200);
+}
+
+enableBtn.addEventListener('click', (e)=>{
+  tryEnableAll();
+});
+
+/* Try vibrating on load (mobile may block) */
+window.addEventListener('load', ()=> {
+  // small attempt to vibrate
+  vibratePattern();
+  // try to resume audio automatically (some browsers allow)
+  if(audioCtx && audioCtx.resume){
+    audioCtx.resume().then(()=> {
+      // begin owl after resume
+      startOwlLoop();
+      // but keep the button visible so user can re-enable if needed
+    }).catch(()=>{/* ignore */});
+  }
+});
+
+/* Also listen for first user gesture to ensure features work */
+function onFirstUserGesture(){
+  tryEnableAll();
+  window.removeEventListener('touchstart', onFirstUserGesture);
+  window.removeEventListener('mousedown', onFirstUserGesture);
+}
+window.addEventListener('touchstart', onFirstUserGesture, {passive:true});
+window.addEventListener('mousedown', onFirstUserGesture);
+
+/* ---------- small accessibility: pause/play on double tap of footer ---------- */
+const footer = document.getElementById('foot');
+let pauseState = false;
+footer.addEventListener('dblclick', ()=>{
+  if(pauseState){
+    startOwlLoop();
+    pauseState = false;
+    footer.textContent = 'Aydınlı';
+  } else {
+    stopOwlLoop();
+    pauseState = true;
+    footer.textContent = 'Aydınlı — səs dayandırıldı (çiftkliklə qaytar)';
+  }
+});
+
+/* ---------- optional: page visibility to pause when hidden ---------- */
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden){
+    stopOwlLoop();
+  } else {
+    // small resume attempt; do not auto-play audio if user hasn't interacted
+    // but try to resume audio context
+    if(audioCtx && audioCtx.state === 'suspended' && audioCtx.resume){
+      audioCtx.resume().then(()=> {
+        if(!isPlaying) startOwlLoop();
+      }).catch(()=>{/* ignore */});
+    } else {
+      if(!isPlaying) startOwlLoop();
+    }
+  }
+});
+</script>
+</body>
+</html>
